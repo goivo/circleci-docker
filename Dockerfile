@@ -1,23 +1,59 @@
-FROM ruby:2.7.8
+FROM ruby:3.3.10
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
 
 RUN apt-get update -qq && \
-  apt-get install -y --force-yes \
-  build-essential \
-  libmagic-dev \
-  software-properties-common \
-  apt-transport-https \
-  ffmpeg \
-  libgtkextra-dev \
-  libgconf2-dev \
-  libnss3 \
-  libasound2 \
-  libxtst-dev \
-  libxss1 \
-  xvfb && \
-  rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends \
+      build-essential \
+      libmagic-dev \
+      apt-transport-https \
+      ffmpeg \
+      libnss3 \
+      libasound2 \
+      libxtst-dev \
+      libxss1 \
+      xvfb \
+      gifsicle \
+      pngquant \
+      optipng \
+      jpegoptim \
+      cmake \
+      wget \
+      curl \
+      fontconfig \
+      libfontconfig1 \
+      libfreetype6 \
+      libx11-6 \
+      libxext6 \
+      libxrender1 \
+      # Playwright browser deps
+      libatk1.0-0 \
+      libatk-bridge2.0-0 \
+      libcups2 \
+      libdrm2 \
+      libxkbcommon0 \
+      libxcomposite1 \
+      libxdamage1 \
+      libxfixes3 \
+      libxrandr2 \
+      libgbm1 \
+      libpango-1.0-0 \
+      libcairo2 \
+      libatspi2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL -o /usr/local/bin/n https://raw.githubusercontent.com/tj/n/master/bin/n
-RUN chmod 0755 /usr/local/bin/n
-RUN n install 22 && npm install --global yarn
+# Install wkhtmltopdf from official release
+RUN wget -q https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.bookworm_amd64.deb && \
+    apt-get update -qq && \
+    apt-get install -y --no-install-recommends ./wkhtmltox_0.12.6.1-3.bookworm_amd64.deb && \
+    rm wkhtmltox_0.12.6.1-3.bookworm_amd64.deb && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install Node.js 22, yarn, playwright with browsers, bundler
+RUN curl -fsSL -o /usr/local/bin/n https://raw.githubusercontent.com/tj/n/master/bin/n && \
+    chmod 0755 /usr/local/bin/n && \
+    n install 22 && \
+    npm install --global yarn playwright@1.51.0 && \
+    npx playwright install chromium && \
+    gem install bundler:2.6.9
