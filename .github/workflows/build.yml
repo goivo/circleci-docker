@@ -1,0 +1,59 @@
+# Builds the ad-builder CI images and pushes them to
+# ghcr.io/goivo/circleci-docker, one tag per Ruby version. On a pull request
+# it only builds them; the Dockerfile's last step checks every tool.
+name: Build CI images
+
+on:
+  push:
+    branches: [new]
+    paths: [Dockerfile, .github/workflows/build.yml]
+  pull_request:
+    paths: [Dockerfile, .github/workflows/build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # feature/new-ui
+          - tag: '3.4'
+            ruby: 3.4.13
+            node: '24'
+          # daily
+          - tag: '3.3'
+            ruby: 3.3.10
+            node: '22'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            RUBY_VERSION=${{ matrix.ruby }}
+            NODE_VERSION=${{ matrix.node }}
+          tags: ghcr.io/goivo/circleci-docker:${{ matrix.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/goivo/circleci-docker
+            org.opencontainers.image.description=goivo/ad-builder CI image, Ruby ${{ matrix.ruby }}, Node ${{ matrix.node }}
+          cache-from: type=gha,scope=ruby-${{ matrix.tag }}
+          cache-to: type=gha,mode=max,scope=ruby-${{ matrix.tag }}
