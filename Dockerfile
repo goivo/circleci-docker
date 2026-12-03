@@ -1,4 +1,11 @@
-FROM ruby:3.3.10
+# CI image for goivo/ad-builder. One tag per Ruby version the app's branches
+# use (built by .github/workflows/build.yml), e.g. 3.3 for daily, 3.4 for
+# feature/new-ui. Keep it in step with each branch's .ruby-version.
+ARG RUBY_VERSION=3.3.10
+FROM ruby:${RUBY_VERSION}
+
+# The Bundler the app's Gemfile.lock was generated with ("BUNDLED WITH").
+ARG BUNDLER_VERSION=4.0.1
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
@@ -56,4 +63,4 @@ RUN curl -fsSL -o /usr/local/bin/n https://raw.githubusercontent.com/tj/n/master
     n install 22 && \
     npm install --global yarn playwright@1.51.0 && \
     npx playwright install chromium && \
-    gem install bundler:2.6.9
+    gem install bundler:${BUNDLER_VERSION}
